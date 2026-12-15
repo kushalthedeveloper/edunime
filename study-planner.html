@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101828">
+  <meta name="description" content="Plan study sessions and organize your exam preparation with Edunime.">
+  <title>Study Planner — Edunime</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="study-planner.css">
+</head>
+<body class="planner-page">
+  <header class="site-header">
+    <a class="brand" href="index.html"><span class="brand-mark">E</span><span>edu<span class="brand-accent">nime</span></span></a>
+    <nav class="nav"><a href="index.html">Home</a><a href="resources.html">Resources</a><a href="dashboard.html">My progress</a></nav>
+    <button class="planner-signout" id="signOutButton" type="button">Sign out</button>
+  </header>
+  <main class="planner-shell">
+    <section class="planner-heading">
+      <div class="eyebrow dark-eyebrow">YOUR PERSONAL LEARNING SYSTEM</div>
+      <h1>Study planner</h1>
+      <p>Build a timetable around your class, subjects and entrance-exam goals.</p>
+      <div id="plannerStatus" class="planner-status" role="status">Connecting to your Edunime account…</div>
+    </section>
+
+    <section class="planner-card">
+      <div class="planner-card-head"><div><span class="planner-kicker">LEARNER PROFILE</span><h2>Your study path</h2></div></div>
+      <form id="profileForm" class="planner-grid">
+        <label>Learning category
+          <select id="learnerType" required>
+            <option value="school">School student</option>
+            <option value="jee">JEE aspirant</option>
+            <option value="neet">NEET aspirant</option>
+            <option value="cuet">CUET aspirant</option>
+            <option value="clat">CLAT / law aspirant</option>
+            <option value="scholarship">Scholarship aspirant</option>
+            <option value="government">Government-exam aspirant</option>
+            <option value="college">College / other learner</option>
+          </select>
+        </label>
+        <label>Class / level
+          <select id="classLevel">
+            <option value="">Not applicable</option>
+            <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+            <option>Class 9</option><option>Class 10</option><option>Class 11</option>
+            <option>Class 12</option><option>Undergraduate</option><option>Postgraduate</option>
+          </select>
+        </label>
+        <label>Board
+          <select id="board">
+            <option value="">Not selected</option><option>CBSE</option><option>ICSE / ISC</option>
+            <option>Andhra Pradesh State Board</option><option>Telangana State Board</option>
+            <option>Other State Board</option><option>Other</option>
+          </select>
+        </label>
+        <label>Preferred language
+          <select id="preferredLanguage"><option>English</option><option>తెలుగు</option><option>हिन्दी</option><option>Other</option></select>
+        </label>
+        <label class="planner-wide">Exam goals (select multiple with Ctrl)
+          <select id="examTracks" multiple size="5">
+            <option value="JEE Main">JEE Main</option><option value="JEE Advanced">JEE Advanced</option>
+            <option value="NEET UG">NEET UG</option><option value="CUET UG">CUET UG</option>
+            <option value="CLAT">CLAT</option><option value="AILET">AILET</option>
+            <option value="NMMS">NMMS</option><option value="Olympiads">Olympiads</option>
+            <option value="UPSC">UPSC</option><option value="SSC">SSC</option>
+            <option value="State recruitment exams">State recruitment exams</option>
+          </select>
+        </label>
+        <button class="planner-primary planner-wide" type="submit">Save my learning path</button>
+      </form>
+    </section>
+
+    <section class="planner-card">
+      <div class="planner-card-head"><div><span class="planner-kicker">PLAN YOUR DAY</span><h2>Add a study session</h2></div></div>
+      <form id="taskForm" class="planner-grid">
+        <label class="planner-wide">What will you study?
+          <input id="taskTitle" maxlength="120" required placeholder="e.g. Revise quadratic equations">
+        </label>
+        <label>Subject
+          <input id="taskSubject" maxlength="60" placeholder="e.g. Mathematics">
+        </label>
+        <label>Exam / learning track
+          <select id="taskExam"><option value="">General study</option><option>School syllabus</option><option>JEE Main</option><option>JEE Advanced</option><option>NEET UG</option><option>CUET UG</option><option>CLAT</option><option>Scholarship preparation</option><option>Other</option></select>
+        </label>
+        <label>Date
+          <input id="taskDate" type="date" required>
+        </label>
+        <label>Start time
+          <input id="taskTime" type="time" required>
+        </label>
+        <label>Duration (minutes)
+          <input id="taskDuration" type="number" min="5" max="600" step="5" value="45" required>
+        </label>
+        <label class="planner-check"><input id="taskReminder" type="checkbox" checked> Notify me when this session is due (while planner is open)</label>
+        <button class="planner-primary planner-wide" type="submit">Add to my timetable</button>
+      </form>
+    </section>
+
+    <section class="planner-card">
+      <div class="planner-card-head"><div><span class="planner-kicker">YOUR SCHEDULE</span><h2>Upcoming study sessions</h2></div><button class="planner-secondary" id="enableNotifications" type="button">Enable notifications</button></div>
+      <div id="taskList" class="planner-task-list"><p>Loading your saved sessions…</p></div>
+    </section>
+    <p class="planner-footnote">Your private planner is saved to your Edunime account. Browser notifications require permission and this page to remain open. Background push alerts and automatically refreshed official exam deadlines will be added through a secured notification service.</p>
+  </main>
+  <script type="module" src="study-planner.js"></script>
+</body>
+</html>

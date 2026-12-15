@@ -27,9 +27,9 @@ The initial database schema was applied to the project on 2026-12-15. A schema s
 4. In **Authentication → Providers → Email**, ensure email/password sign-in is enabled. Choose whether email confirmation is required.
 5. Review the email confirmation and password-reset templates before inviting learners.
 
-## Deploy
+## Deployment workflow
 
-The project is hosted as a static GitHub Pages site. Merge the reviewed platform branch into `main` to publish it using the repository's configured Pages deployment source. Do not publish this branch before completing the Auth redirect configuration and a browser sign-up/sign-in test.
+The `main` branch is the single source of truth for active development and GitHub Pages publishing. Make future project changes directly on `main`; do not create feature branches or pull requests unless the owner explicitly changes this instruction. GitHub Pages publishes from the repository's configured deployment source. Supabase Auth redirect configuration and real-browser sign-up/sign-in testing are still required before treating the platform as production-ready.
 
 ## Important limitations in this foundation
 

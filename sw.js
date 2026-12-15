@@ -1,8 +1,8 @@
-const CACHE_NAME = "edunime-shell-v2";
+const CACHE_NAME = "edunime-shell-v3";
 const APP_SHELL = [
- "./index.html","./account.html","./dashboard.html","./study-planner.html","./syllabus.html","./library.html","./practice.html","./flashcards.html","./scholarships.html",
+ "./index.html","./account.html","./dashboard.html","./study-planner.html","./syllabus.html","./library.html","./practice.html","./flashcards.html","./scholarships.html","./pathways.html",
  "./lesson.html","./learning.html","./resources.html","./contact.html","./offline.html",
- "./styles.css","./platform.css","./library.js","./practice.js","./flashcards.js","./scholarships.js","./script.js","./learning.css","./lesson.css","./learning.js","./lesson.js","./progress.js",
+ "./styles.css","./platform.css","./library.js","./practice.js","./flashcards.js","./scholarships.js","./resources.js","./app-init.js","./script.js","./learning.css","./lesson.css","./learning.js","./lesson.js","./progress.js",
  "./features.js","./dashboard.js","./admin.js","./admin.html","./study-planner.js","./syllabus.js","./lesson-sync.js",
  "./supabase-client.js","./supabase-config.js","./admin.html","./manifest.webmanifest","./icon.svg"
 ];

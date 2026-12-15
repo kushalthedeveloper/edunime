@@ -25,4 +25,25 @@ create policy reminders_select_own on public.reminders for select to authenticat
 create policy progress_select_own on public.lesson_progress for select to authenticated using((select auth.uid())=user_id);create policy progress_insert_own on public.lesson_progress for insert to authenticated with check((select auth.uid())=user_id);create policy progress_update_own on public.lesson_progress for update to authenticated using((select auth.uid())=user_id) with check((select auth.uid())=user_id);create policy progress_delete_own on public.lesson_progress for delete to authenticated using((select auth.uid())=user_id);
 create policy quiz_select_own on public.quiz_attempts for select to authenticated using((select auth.uid())=user_id);create policy quiz_insert_own on public.quiz_attempts for insert to authenticated with check((select auth.uid())=user_id);
 create policy notification_preferences_select_own on public.notification_preferences for select to authenticated using((select auth.uid())=user_id);create policy notification_preferences_insert_own on public.notification_preferences for insert to authenticated with check((select auth.uid())=user_id);create policy notification_preferences_update_own on public.notification_preferences for update to authenticated using((select auth.uid())=user_id) with check((select auth.uid())=user_id);
-grant select on public.syllabus_nodes to anon,authenticated;grant select,insert,update,delete on public.profiles,public.learner_goals,public.study_sessions,public.reminders,public.lesson_progress,public.quiz_attempts,public.notification_preferences to authenticated;grant insert,update,delete on public.syllabus_nodes to authenticated;\ncreate index if not exists syllabus_nodes_parent_idx on public.syllabus_nodes(parent_id);\ncreate index if not exists study_sessions_syllabus_node_idx on public.study_sessions(syllabus_node_id);\ncreate index if not exists reminders_related_session_idx on public.reminders(related_session_id);\n
+grant select on public.syllabus_nodes to anon,authenticated;grant select,insert,update,delete on public.profiles,public.learner_goals,public.study_sessions,public.reminders,public.lesson_progress,public.quiz_attempts,public.notification_preferences to authenticated;grant insert,update,delete on public.syllabus_nodes to authenticated;
+create index if not exists syllabus_nodes_parent_idx on public.syllabus_nodes(parent_id);
+create index if not exists study_sessions_syllabus_node_idx on public.study_sessions(syllabus_node_id);
+create index if not exists reminders_related_session_idx on public.reminders(related_session_id);
+
+-- Added in migration lesson_notes_and_admin_syllabus_read.
+create table if not exists public.lesson_notes (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ subject_slug text not null,
+ topic_index integer not null check(topic_index >= 0),
+ content text not null default '',
+ updated_at timestamptz not null default now(),
+ unique(user_id,subject_slug,topic_index)
+);
+alter table public.lesson_notes enable row level security;
+create policy lesson_notes_select_own on public.lesson_notes for select to authenticated using((select auth.uid())=user_id);
+create policy lesson_notes_insert_own on public.lesson_notes for insert to authenticated with check((select auth.uid())=user_id);
+create policy lesson_notes_update_own on public.lesson_notes for update to authenticated using((select auth.uid())=user_id) with check((select auth.uid())=user_id);
+create policy lesson_notes_delete_own on public.lesson_notes for delete to authenticated using((select auth.uid())=user_id);
+grant select,insert,update,delete on public.lesson_notes to authenticated;
+create policy syllabus_admin_read on public.syllabus_nodes for select to authenticated using(((select auth.jwt())->'app_metadata'->>'role')='admin');

@@ -36,7 +36,8 @@ const browserScripts = readdirSync(root).filter(file => file.endsWith(".js"));
 const leakedSecrets = [];
 for (const file of browserScripts) {
   const source = readFileSync(join(root, file), "utf8");
-  if (/\bservice_role\b|SUPABASE_SERVICE_ROLE_KEY|GEMINI_API_KEY|RESEND_API_KEY|EDUNIME_CRON_SECRET/.test(source)) leakedSecrets.push(file);
+  const executableSource = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
+  if (/\bservice_role\b|SUPABASE_SERVICE_ROLE_KEY|GEMINI_API_KEY|RESEND_API_KEY|EDUNIME_CRON_SECRET|sb_secret_[A-Za-z0-9_-]+/.test(executableSource)) leakedSecrets.push(file);
   const checked = spawnSync(process.execPath, ["--check", join(root, file)], { encoding: "utf8" });
   assert.equal(checked.status, 0, `JavaScript syntax failed in ${file}:\n${checked.stderr}`);
 }

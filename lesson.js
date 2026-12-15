@@ -84,7 +84,8 @@ document.getElementById("practiceOptions").innerHTML = lesson.options.map((optio
 document.getElementById("sidebarSubject").textContent = subject.title;
 const subjectUrl = `learning.html?subject=${encodeURIComponent(subjectSlug)}`;
 document.getElementById("backToTopics").href = subjectUrl;
-const allTopicsLink = document.getElementById("allTopicsLink");\nif (allTopicsLink) allTopicsLink.href = subjectUrl;
+const allTopicsLink = document.getElementById("allTopicsLink");
+if (allTopicsLink) allTopicsLink.href = subjectUrl;
 document.getElementById("sidebarTopics").innerHTML = subject.topics.map((item, topicNo) => `<a class="sidebar-topic ${topicNo === index ? "active" : ""}" href="lesson.html?subject=${encodeURIComponent(subjectSlug)}&topic=${topicNo}">${String(topicNo + 1).padStart(2,"0")} · ${escapeHTML(item[0])}</a>`).join("");
 const prev = document.getElementById("previousTopic");
 const next = document.getElementById("nextTopic");
@@ -100,6 +101,13 @@ document.querySelectorAll(".practice-option").forEach(button => button.addEventL
   button.classList.add(correct ? "correct" : "incorrect");
   feedback.textContent = (correct ? "Correct! " : "Not quite. ") + lesson.explanation;
   feedback.hidden = false;
+  try {
+    const key = "edunime-quiz-history";
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+    history.push({ subject: subjectSlug, topic: topic[0], correct, at: new Date().toISOString() });
+    localStorage.setItem(key, JSON.stringify(history.slice(-200)));
+  } catch (error) {}
+  window.dispatchEvent(new CustomEvent("edunime:quiz-answer", { detail: { subject: subjectSlug, topic: topic[0], correct } }));
 }));
 const notesKey = `edunime-notes-${subjectSlug}-${index}`;
 const notesArea = document.getElementById("studentNotes");

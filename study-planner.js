@@ -4,7 +4,7 @@ const status = $("plannerStatus");
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const fmt = value => new Date(value).toLocaleString([], { dateStyle:"medium", timeStyle:"short" });
 let user = null;
-let lastReminderCheck = new Date(Date.now() - 24 * 60 * 60 * 1000);
+let lastReminderCheck = new Date();
 function setStatus(message, error = false) { status.textContent = message; status.style.color = error ? "#a12a2a" : ""; }
 function localInputValue(date) { const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return d.toISOString().slice(0,16); }
 function setDateMinimums() {
@@ -51,7 +51,7 @@ $("sessionForm").addEventListener("submit", async event => {
   const form = event.currentTarget;
   const start = new Date(form.startsAt.value), end = new Date(form.endsAt.value);
   if (!(start > new Date()) || !(end > start)) return setStatus("Choose a future start time and an end time after it.",true);
-  const { error } = await supabase.from("study_sessions").insert({ user_id:user.id, title:form.title.value.trim(), description:form.description.value.trim() || null, starts_at:start.toISOString(), ends_at:end.toISOString() });
+  const { error } = await supabase.from("study_sessions").insert({ user_id:user.id, title:form.elements.namedItem("title").value.trim(), description:form.elements.namedItem("description").value.trim() || null, starts_at:start.toISOString(), ends_at:end.toISOString() });
   if (error) return setStatus(error.message,true);
   form.reset(); setDateMinimums(); setStatus("Study session added."); await load();
 });
@@ -59,7 +59,7 @@ $("reminderForm").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget, time = new Date(form.remindAt.value);
   if (!(time > new Date())) return setStatus("Choose a reminder time in the future.",true);
-  const { error } = await supabase.from("reminders").insert({ user_id:user.id, title:form.title.value.trim(), message:form.message.value.trim() || null, remind_at:time.toISOString(), repeat_rule:form.repeatRule.value });
+  const { error } = await supabase.from("reminders").insert({ user_id:user.id, title:form.elements.namedItem("title").value.trim(), message:form.elements.namedItem("message").value.trim() || null, remind_at:time.toISOString(), repeat_rule:form.elements.namedItem("repeatRule").value });
   if (error) return setStatus(error.message,true);
   form.reset(); setDateMinimums(); setStatus("Reminder saved."); await load();
 });

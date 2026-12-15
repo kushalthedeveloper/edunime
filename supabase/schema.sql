@@ -47,3 +47,6 @@ create policy lesson_notes_update_own on public.lesson_notes for update to authe
 create policy lesson_notes_delete_own on public.lesson_notes for delete to authenticated using((select auth.uid())=user_id);
 grant select,insert,update,delete on public.lesson_notes to authenticated;
 create policy syllabus_admin_read on public.syllabus_nodes for select to authenticated using(((select auth.jwt())->'app_metadata'->>'role')='admin');
+
+-- The profile trigger function is not callable through the public API.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;

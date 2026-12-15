@@ -4,7 +4,7 @@ const status = $("plannerStatus");
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const fmt = value => new Date(value).toLocaleString([], { dateStyle:"medium", timeStyle:"short" });
 let user = null;
-let lastReminderCheck = new Date();
+let checkingReminders = false;
 function setStatus(message, error = false) { status.textContent = message; status.style.color = error ? "#a12a2a" : ""; }
 function localInputValue(date) { const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return d.toISOString().slice(0,16); }
 function setDateMinimums() {
@@ -72,27 +72,32 @@ $("enableNotifications").addEventListener("click", async () => {
   if (permission === "granted") await notifyDue();
 });
 async function notifyDue() {
-  if (!user || !("Notification" in window) || Notification.permission !== "granted") return;
-  const now = new Date(), from = lastReminderCheck.toISOString(), to = now.toISOString();
-  lastReminderCheck = now;
-  const { data, error } = await supabase.from("reminders").select("id,title,message,remind_at,repeat_rule").eq("user_id",user.id).eq("status","scheduled").gt("remind_at",from).lte("remind_at",to).limit(30);
-  if (error) { console.warn("Reminder check failed:",error.message); return; }
-  for (const reminder of data || []) {
-    new Notification(reminder.title,{body:reminder.message || "Your Edunime study reminder is due."});
-    if (reminder.repeat_rule === "daily" || reminder.repeat_rule === "weekly") {
-      let next = new Date(reminder.remind_at);
-      const step = reminder.repeat_rule === "daily" ? 1 : 7;
-      do { next.setDate(next.getDate() + step); } while (next <= now);
-      await supabase.from("reminders").update({remind_at:next.toISOString()}).eq("id",reminder.id).eq("user_id",user.id);
-    } else {
-      await supabase.from("reminders").update({status:"sent"}).eq("id",reminder.id).eq("user_id",user.id);
+  if (checkingReminders || !user || !("Notification" in window) || Notification.permission !== "granted") return;
+  checkingReminders = true;
+  try {
+    const now = new Date();
+    const { data, error } = await supabase.from("reminders").select("id,title,message,remind_at,repeat_rule").eq("user_id",user.id).eq("status","scheduled").lte("remind_at",now.toISOString()).order("remind_at").limit(30);
+    if (error) { console.warn("Reminder check failed:",error.message); return; }
+    for (const reminder of data || []) {
+      let update;
+      if (reminder.repeat_rule === "daily" || reminder.repeat_rule === "weekly") {
+        const next = new Date(reminder.remind_at);
+        const step = reminder.repeat_rule === "daily" ? 1 : 7;
+        do { next.setDate(next.getDate() + step); } while (next <= now);
+        update = await supabase.from("reminders").update({remind_at:next.toISOString()}).eq("id",reminder.id).eq("user_id",user.id);
+      } else {
+        update = await supabase.from("reminders").update({status:"sent"}).eq("id",reminder.id).eq("user_id",user.id);
+      }
+      if (update.error) { console.warn("Could not advance reminder:",update.error.message); continue; }
+      new Notification(reminder.title,{body:reminder.message || "Your Edunime study reminder is due."});
     }
+    if ((data || []).length) await load();
+  } finally {
+    checkingReminders = false;
   }
-  if ((data || []).length) await load();
 }
 setDateMinimums();
 load().then(() => { notifyDue(); window.setInterval(notifyDue,15000); }).catch(error => setStatus("Could not load planner: " + error.message,true));
-
 $("notificationPrefs")?.addEventListener("submit",async event=>{
  event.preventDefault();
  const emailEnabled=event.currentTarget.elements.emailEnabled.checked;

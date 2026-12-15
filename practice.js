@@ -11,15 +11,15 @@ async function load(){
  const {data,error}=await q;if(error)throw error;
  if(!data?.length){status.textContent="No reviewed practice questions match yet. Check back as verified questions are added.";return}
  status.textContent=data.length+" question(s) loaded. Sign in to submit and save attempts.";
- list.innerHTML=data.map((x,i)=>{const options=Array.isArray(x.options)?x.options:[];return '<article class="platform-question" data-question="'+x.id+'"><div class="platform-meta"><span class="platform-pill">'+esc(x.difficulty)+'</span><span>'+esc([x.track_type.replaceAll("_"," "),x.exam_name||x.board_name,x.class_level,x.subject,x.topic,x.academic_year].filter(Boolean).join(" · "))+'</span></div><h3>Question '+(i+1)+'</h3><p>'+esc(x.prompt)+'</p><div class="platform-options">'+options.map((o,j)=>'<button class="platform-option" type="button" data-answer="'+esc(JSON.stringify(o))+'">'+String.fromCharCode(65+j)+'. '+esc(o)+'</button>').join("")+'</div><div class="platform-feedback" hidden></div></article>'}).join("");
+ list.innerHTML=data.map((x,i)=>{let options=Array.isArray(x.options)?x.options:[];if(x.question_type==="true_false"&&!options.length)options=["True","False"];return '<article class="platform-question" data-question="'+x.id+'"><div class="platform-meta"><span class="platform-pill">'+esc(x.difficulty)+'</span><span>'+esc([x.track_type.replaceAll("_"," "),x.exam_name||x.board_name,x.class_level,x.subject,x.topic,x.academic_year].filter(Boolean).join(" · "))+'</span></div><h3>Question '+(i+1)+'</h3><p>'+esc(x.prompt)+'</p><div class="platform-options">'+options.map((o,j)=>'<button class="platform-option" type="button" data-answer="'+esc(JSON.stringify(o))+'">'+String.fromCharCode(65+j)+'. '+esc(o)+'</button>').join("")+'</div><div class="platform-feedback" hidden></div></article>'}).join("");
 }
 list.addEventListener("click",async e=>{
- const b=e.target.closest("[data-answer]");if(!b)return;
- const card=b.closest("[data-question]"),feedback=card.querySelector(".platform-feedback");
+ const b=e.target.closest("[data-answer]"),short=e.target.closest("[data-submit-short]");if(!b&&!short)return;
+ const card=(b||short).closest("[data-question]"),feedback=card.querySelector(".platform-feedback");
  if(!user){feedback.hidden=false;feedback.className="platform-answer";feedback.textContent="Sign in before submitting answers so your practice history can be saved.";return}
- const answer=JSON.parse(b.dataset.answer);card.querySelectorAll("[data-answer]").forEach(x=>x.disabled=true);b.classList.add("selected");feedback.hidden=false;feedback.className="platform-answer";feedback.textContent="Checking answer…";
+ const answer=short?card.querySelector(".platform-short-answer").value.trim():JSON.parse(b.dataset.answer);if(short&&!answer){feedback.hidden=false;feedback.className="platform-answer";feedback.textContent="Enter an answer first.";return}card.querySelectorAll("[data-answer],[data-submit-short],.platform-short-answer").forEach(x=>x.disabled=true);if(b)b.classList.add("selected");feedback.hidden=false;feedback.className="platform-answer";feedback.textContent="Checking answer…";
  const {data,error}=await supabase.functions.invoke("practice-submit",{body:{question_id:card.dataset.question,answer}});
- if(error){feedback.textContent="Could not check this answer: "+error.message+". Please sign in again and retry.";card.querySelectorAll("[data-answer]").forEach(x=>x.disabled=false);return}
+ if(error){feedback.textContent="Could not check this answer: "+error.message+". Please sign in again and retry.";card.querySelectorAll("[data-answer],[data-submit-short],.platform-short-answer").forEach(x=>x.disabled=false);return}
  feedback.innerHTML='<strong>'+(data.correct?"Correct ✓":"Not quite")+'</strong><p>'+esc(data.message||"")+'</p>'+(data.explanation?'<p>'+esc(data.explanation)+'</p>':"")+'<small>Marks awarded: '+esc(data.marks_awarded)+'</small>';
 });
 $("loadQuestions").addEventListener("click",()=>load().catch(e=>{status.textContent=e.message;status.classList.add("error")}));

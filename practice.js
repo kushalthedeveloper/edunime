@@ -8,7 +8,7 @@ async function load(){
  let query=supabase.from("practice_questions").select("id,track_type,board_name,exam_name,class_level,subject,topic,academic_year,language,question_type,prompt,options,difficulty,marks").eq("verification_status","published").order("created_at",{ascending:false}).limit(30);
  const track=$("track").value,exam=$("exam").value.trim(),subject=$("subject").value.trim();
  if(track)query=query.eq("track_type",track);
- if(exam)query=query.or("exam_name.ilike.%"+exam+"%,board_name.ilike.%"+exam+"%");
+ if(exam)query=track==="board"?query.ilike("board_name","%"+exam+"%"):query.ilike("exam_name","%"+exam+"%");
  if(subject)query=query.ilike("subject","%"+subject+"%");
  const {data,error}=await query;if(error)throw error;
  if(!data?.length){status.textContent="No reviewed practice questions match yet. Check back as verified questions are added.";return}

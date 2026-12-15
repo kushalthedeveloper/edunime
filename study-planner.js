@@ -17,11 +17,13 @@ async function load() {
   if (!session) { location.href = "account.html"; return; }
   user = session.user;
   const now = new Date().toISOString();
-  const [{ data: sessions, error: sessionError }, { data: reminders, error: reminderError }] = await Promise.all([
+  const [{ data: sessions, error: sessionError }, { data: reminders, error: reminderError }, { data: prefs, error: prefsError }] = await Promise.all([
     supabase.from("study_sessions").select("*").eq("user_id", user.id).eq("status","planned").gte("ends_at", now).order("starts_at").limit(60),
-    supabase.from("reminders").select("*").eq("user_id", user.id).eq("status","scheduled").order("remind_at").limit(60)
+    supabase.from("reminders").select("*").eq("user_id", user.id).eq("status","scheduled").order("remind_at").limit(60),
+    supabase.from("notification_preferences").select("email_enabled").eq("user_id",user.id).maybeSingle()
   ]);
-  if (sessionError || reminderError) throw sessionError || reminderError;
+  if (sessionError || reminderError || prefsError) throw sessionError || reminderError || prefsError;
+  const preferenceForm=$("notificationPrefs");if(preferenceForm)preferenceForm.elements.emailEnabled.checked=prefs?.email_enabled!==false;
   $("sessionList").innerHTML = sessions?.length ? sessions.map(item => '<article class="entry"><div><strong>' + esc(item.title) + '</strong><small>' + fmt(item.starts_at) + ' – ' + fmt(item.ends_at) + '</small></div><div class="entry-actions"><button data-session-done="' + item.id + '">Done</button><button data-session-skip="' + item.id + '">Skip</button></div></article>').join("") : '<p class="empty">No upcoming sessions yet.</p>';
   $("reminderList").innerHTML = reminders?.length ? reminders.map(item => '<article class="entry"><div><strong>' + esc(item.title) + '</strong><small>' + fmt(item.remind_at) + (item.repeat_rule && item.repeat_rule !== "none" ? " · " + esc(item.repeat_rule) : "") + '</small></div><button data-reminder-dismiss="' + item.id + '">Dismiss</button></article>').join("") : '<p class="empty">No scheduled reminders.</p>';
 }
@@ -90,3 +92,11 @@ async function notifyDue() {
 }
 setDateMinimums();
 load().then(() => { notifyDue(); window.setInterval(notifyDue,15000); }).catch(error => setStatus("Could not load planner: " + error.message,true));
+
+$("notificationPrefs")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const emailEnabled=event.currentTarget.elements.emailEnabled.checked;
+ const {error}=await supabase.from("notification_preferences").upsert({user_id:user.id,email_enabled:emailEnabled},{onConflict:"user_id"});
+ if(error)return setStatus("Could not save notification preferences: "+error.message,true);
+ setStatus(emailEnabled?"Email reminders enabled. Delivery activates after the reminder worker is configured.":"Email reminders disabled.");
+});

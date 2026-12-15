@@ -84,7 +84,7 @@ document.getElementById("practiceOptions").innerHTML = lesson.options.map((optio
 document.getElementById("sidebarSubject").textContent = subject.title;
 const subjectUrl = `learning.html?subject=${encodeURIComponent(subjectSlug)}`;
 document.getElementById("backToTopics").href = subjectUrl;
-document.getElementById("allTopicsLink").href = subjectUrl;
+const allTopicsLink = document.getElementById("allTopicsLink");\nif (allTopicsLink) allTopicsLink.href = subjectUrl;
 document.getElementById("sidebarTopics").innerHTML = subject.topics.map((item, topicNo) => `<a class="sidebar-topic ${topicNo === index ? "active" : ""}" href="lesson.html?subject=${encodeURIComponent(subjectSlug)}&topic=${topicNo}">${String(topicNo + 1).padStart(2,"0")} · ${escapeHTML(item[0])}</a>`).join("");
 const prev = document.getElementById("previousTopic");
 const next = document.getElementById("nextTopic");

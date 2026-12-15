@@ -1,0 +1,15 @@
+import { supabase } from "./supabase-client.js";
+const $=id=>document.getElementById(id),results=$("libraryResults"),status=$("libraryStatus");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let user=null,items=[];
+function bodyText(body){if(!body||typeof body!=="object")return "";if(typeof body.text==="string")return body.text;if(Array.isArray(body.sections))return body.sections.map(s=>(s.heading? s.heading+"\n":"")+(s.body||"")).join("\n\n");return JSON.stringify(body,null,2)}
+function render(){
+ const term=$("search").value.trim().toLowerCase(),track=$("track").value,kind=$("kind").value;
+ const rows=items.filter(x=>(!track||x.track_type===track)&&(!kind||x.content_type===kind)&&(!term||[x.title,x.summary,x.subject,x.board_name,x.exam_name,x.class_level].filter(Boolean).join(" ").toLowerCase().includes(term)));
+ results.innerHTML=rows.length?rows.map(x=>'<article class="platform-item"><div class="platform-meta"><span class="platform-pill">'+esc(x.content_type.replaceAll("_"," "))+'</span><span>'+esc([x.track_type.replaceAll("_"," "),x.board_name,x.exam_name,x.class_level,x.subject,x.academic_year,x.language.toUpperCase()].filter(Boolean).join(" · "))+'</span></div><h3>'+esc(x.title)+'</h3><p>'+esc(x.summary||"")+'</p><details><summary>Open resource</summary><div style="white-space:pre-wrap;line-height:1.7;margin-top:12px">'+esc(bodyText(x.body))+'</div></details>'+(x.source_url&&/^https:\/\//i.test(x.source_url)?'<p><a href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">Source: '+esc(x.source_title||"Official / reference source")+' ↗</a></p>':"")+'<div class="platform-actions">'+(user?'<button class="secondary" data-bookmark="'+x.id+'">Save to my library</button>':'<a class="secondary" href="account.html">Sign in to save</a>')+'</div></article>').join(""):'<div class="platform-empty">No published resources match these filters yet.</div>';
+ status.textContent=rows.length+" published resource(s) found.";
+}
+async function load(){const[{data:{user:u}},{data,error}]=await Promise.all([supabase.auth.getUser(),supabase.from("learning_content").select("id,title,summary,content_type,track_type,board_name,exam_name,class_level,subject,academic_year,language,body,source_title,source_url").eq("verification_status","published").order("created_at",{ascending:false}).limit(300)]);if(error)throw error;user=u;items=data||[];render()}
+["search","track","kind"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
+results.addEventListener("click",async e=>{const b=e.target.closest("[data-bookmark]");if(!b||!user)return;b.disabled=true;const {error}=await supabase.from("user_bookmarks").insert({user_id:user.id,content_id:b.dataset.bookmark});if(error&&error.code!=="23505"){status.textContent=error.message;b.disabled=false;return}b.textContent="Saved ✓";});
+load().catch(e=>{status.textContent="Could not load library: "+e.message;status.classList.add("error")});

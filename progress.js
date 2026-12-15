@@ -147,6 +147,7 @@
       }
 
       refresh();
+      window.dispatchEvent(new CustomEvent("edunime:lesson-progress", { detail: { subject: subject, topic: topic, completed: items.includes(key) } }));
     });
 
     container.append(heading, message, button);

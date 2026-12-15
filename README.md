@@ -1,43 +1,50 @@
 # Edunime
 
-Edunime is a static learning platform with a Supabase-backed account and study-planning foundation.
+Edunime is an India-focused learning platform for school, board, competitive-exam, scholarship, government-exam and college pathways.
 
-## Current platform foundation
+## Learner experiences
 
-- Supabase Auth email/password sign-up, sign-in and password-reset request.
-- Private learner profiles and multiple learning goals per account.
-- Year-specific syllabus hierarchy for boards, competitive exams, scholarships, government exams and college courses.
-- Personal timetable, study sessions and reminders.
-- Private lesson progress and quiz-attempt records.
-- Row Level Security (RLS) on every public database table.
+- Email/password account, learner profile and multiple goals per account.
+- Year-specific syllabus explorer with source, language, class, subject and verification metadata.
+- Searchable learning library for lessons, notes, videos, worksheets, flashcard sets, mock tests, PYQs and resources.
+- Practice centre with answer checking performed server-side; private answer keys are not sent to learner browsers.
+- Personal flashcards with spaced-repetition scheduling.
+- Study timetable, recurring reminders, lesson notes, quiz history and progress dashboard.
+- AI-generated topic study materials through a server-side Gemini Edge Function (8 generations per account per day).
+- Scholarship opportunity tracker and official Indian curriculum/exam portal directory.
+- Installable PWA shell with offline caching for previously visited pages.
+
+## Content integrity
+
+Official syllabi, scholarships, exam dates and eligibility are not guessed. Admin-created records remain drafts until an authorized editor verifies the correct academic year, official source and reuse/licensing permissions. AI notes are original learning aids and must be checked against prescribed textbooks and official syllabi. Do not upload paid coaching materials or copyrighted question banks without permission.
 
 ## Supabase project
 
 Project ref: `puscunszuvpugtbwehmf`  
 Region: Mumbai (`ap-south-1`)  
-Browser configuration: `supabase-config.js` contains only the project URL and publishable key. Never add a service-role or secret key to this repository.
+The browser config contains only the public project URL and publishable key. Never commit a service-role key, Gemini API key, Resend key or cron secret.
 
-The initial database schema was applied to the project on 2026-12-15. A schema snapshot is stored in `supabase/schema.sql`.
+Database migrations are in `supabase/migrations/`; schema snapshot is `supabase/schema.sql`. RLS is enabled for learner-owned and published-content tables. Admin writes require server-managed `app_metadata.role = admin`.
 
-## Required dashboard configuration
+## Edge Functions
 
-1. In Supabase, open **Authentication → URL Configuration**.
-2. Set the Site URL to `https://kushalthedeveloper.github.io`.
-3. Add `https://kushalthedeveloper.github.io/edunime/account.html` to the allowed redirect URLs.
-4. In **Authentication → Providers → Email**, ensure email/password sign-in is enabled. Choose whether email confirmation is required.
-5. Review the email confirmation and password-reset templates before inviting learners.
+- `practice-submit`: validates a signed-in user, checks the private answer key and records the result.
+- `generate-study-material`: calls Gemini server-side and enforces a daily account limit.
+- `process-reminders`: sends scheduled reminder emails when a Resend sender and secrets are configured.
+
+See `supabase/AI-SETUP.md` and `supabase/REMINDERS-SETUP.md` for required server-side secrets and scheduling.
 
 ## Deployment workflow
 
-The `main` branch is the single source of truth for active development and GitHub Pages publishing. Make future project changes directly on `main`; do not create feature branches or pull requests unless the owner explicitly changes this instruction. GitHub Pages publishes from the repository's configured deployment source. Supabase Auth redirect configuration and real-browser sign-up/sign-in testing are still required before treating the platform as production-ready.
+The `main` branch is the single source of truth. Continue all Edunime development directly on `main`, not on feature branches or pull requests. GitHub Pages deployment depends on the repository's configured Pages settings.
 
-## Important limitations in this foundation
+## Remaining production setup and verification
 
-- Syllabus tables and filters are ready, but no exam syllabus has been invented or bulk-imported. Populate them only from current official board/exam documents and record source URL, academic year and verification.
-- Browser reminder notifications currently work only while the planner page is open. Background push and email delivery require a scheduled server-side worker and push subscription setup.
-- Admin syllabus publishing is restricted to trusted Supabase `app_metadata.role = admin`; never let a browser form assign itself admin privileges.
-- Some older lesson progress remains in browser localStorage. Signed-in lesson completion and quiz attempts sync to Supabase from the lesson page.
+1. Configure Supabase Auth Site URL and allowed redirect URL for GitHub Pages.
+2. Set the `GEMINI_API_KEY` Edge Function secret to activate AI generation.
+3. Set `EDUNIME_CRON_SECRET`, `RESEND_API_KEY`, and `EMAIL_FROM`; enable pg_cron, pg_net and Vault; schedule the reminder worker.
+4. Assign trusted admin role through Supabase server-side app metadata; never from a browser form.
+5. Populate the CMS with current official syllabi, licensed/original learning content, checked question sets and verified scholarships.
+6. Complete real-browser signup, email confirmation, password recovery, two-user RLS isolation, practice submission, PWA and reminder end-to-end tests.
 
-## Security
-
-All user-owned records are protected by RLS and scoped to `auth.uid()`. Only the publishable key is present in browser code. Keep all secret/service-role keys server-side.
+The application code and backend services are in place, but those account-specific configuration steps, content population and live end-to-end checks are still required before claiming a fully production-ready national content catalogue.

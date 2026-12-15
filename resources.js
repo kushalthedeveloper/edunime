@@ -91,49 +91,35 @@
   }
   function section(title, body) { return '<section class="resource-prompt in-site-study"><h3>'+title+'</h3>'+body+'</section>'; }
   async function generateAiWorkspace(subject, context) {
-    results.innerHTML = '<div class="resource-results-empty"><span>✦</span><h2>Generating topic-specific notes…</h2><p>Edunime is preparing explanations, examples, flashcards and a quiz for your selected topic. This may take a moment.</p></div>';
+    results.innerHTML = '<div class="resource-results-empty"><span>✦</span><h2>Preparing your study workspace…</h2><p>Edunime is generating detailed notes, examples, flashcards and a practice quiz.</p></div>';
     results.scrollIntoView({behavior:"smooth",block:"start"});
     try {
-      const cfg = await import("./firebase-config.js");
-      const appSdk = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js");
-      const aiSdk = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js");
-      const app = appSdk.getApps().length ? appSdk.getApp() : appSdk.initializeApp(cfg.firebaseConfig);
-      // App Check is initialized when a site key has been configured.
-      // Do not block AI generation solely because the optional site key is not configured;
-      // Firebase AI Logic will return its own actionable error if App Check is enforced.
-      if (cfg.recaptchaEnterpriseSiteKey && !appCheckInitialized) {
-        const appCheckSdk = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js");
-        appCheckSdk.initializeAppCheck(app, {
-          provider: new appCheckSdk.ReCaptchaEnterpriseProvider(cfg.recaptchaEnterpriseSiteKey),
-          isTokenAutoRefreshEnabled: true
-        });
-        appCheckInitialized = true;
-      }
-      const ai = aiSdk.getAI(app, {backend: new aiSdk.GoogleAIBackend()});
-      const model = aiSdk.getGenerativeModel(ai, {model:"gemini-3.5-flash-lite"});
-      const prompt = `You are Edunime, an accurate educational tutor. Create original, topic-specific study material for this learner. Context: ${JSON.stringify(context)}. Exact topic: "${subject}". Tailor content to the selected curriculum and level; if exact syllabus details are uncertain, clearly flag that and teach the core subject accurately rather than inventing syllabus claims. Return ONLY valid JSON with this schema: {"title":"...","intro":"...","notes":[{"heading":"...","body":"Detailed explanation with examples; use plain text and newline for equations"}],"keyPoints":["..."],"flashcards":[{"q":"...","a":"..."}],"quiz":[{"q":"...","options":["A ...","B ...","C ...","D ..."],"answer":"exact option text","explanation":"..."}],"studyTips":["..."]}. Provide 6-10 substantial notes, 6-10 key points, 6-10 flashcards and 5 multiple-choice questions with correct answers and explanations. Include formulas and worked examples when appropriate; for non-mathematical topics use relevant concepts, timelines, processes, evidence or examples. Avoid generic filler. Do not claim to quote textbooks. `;
-      const responseResult = await Promise.race([model.generateContent(prompt), new Promise((_, reject) => setTimeout(() => reject(new Error("AI request timed out after 45 seconds. Check Firebase AI Logic setup and App Check.")), 45000))]);
-      const response = responseResult;
-      let raw = response.response.text().trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
-      const data = JSON.parse(raw);
+      const { supabase } = await import("./supabase-client.js");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Sign in to generate AI study materials. Your account includes a daily generation limit.");
+      const { data: result, error } = await supabase.functions.invoke("generate-study-material", { body: { subject, context } });
+      if (error) throw error;
+      const data = result && result.materials;
+      if (!data) throw new Error(result?.error || "No study material was returned.");
       const title = esc(data.title || subject + " — Study Notes");
-      let html = '<div class="resource-result-head"><div><div class="eyebrow dark-eyebrow">✦ AI-GENERATED STUDY MATERIALS</div><h2>'+title+'</h2><p>'+esc([context.classLevel,context.board,context.exam].filter(Boolean).join(" · "))+'</p></div></div>';
-      html += section('Topic overview','<p>'+esc(data.intro || "Topic-specific study notes generated for your selection.")+'</p>');
-      html += section('Detailed study notes','<div id="actualNotes">'+(data.notes||[]).map((n,i)=>'<h4>'+(i+1)+'. '+esc(n.heading||"Key concept")+'</h4><p>'+esc(n.body||"")+'</p>').join('')+'</div>');
-      html += section('Quick revision','<div id="revisionNotes"><ul>'+(data.keyPoints||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button type="button" id="printNotes">Print / save notes as PDF</button></div>');
-      html += section('Flashcards','<div id="flashcards">'+(data.flashcards||[]).map((c,i)=>'<details><summary>Card '+(i+1)+': '+esc(c.q||"Question")+'</summary><p>'+esc(c.a||"")+'</p></details>').join('')+'</div>');
-      html += section('Practice quiz','<div id="quiz">'+(data.quiz||[]).map((q,i)=>'<div class="resource-quiz-item"><p><strong>Q'+(i+1)+'. '+esc(q.q||"")+'</strong></p>'+(q.options||[]).map(opt=>'<p>'+esc(opt)+'</p>').join('')+'<button type="button" class="answer-toggle" aria-expanded="false">Show answer and explanation</button><div class="answer-content" hidden><p><strong>Answer: </strong>'+esc(q.answer||"")+'</p><p>'+esc(q.explanation||"")+'</p></div></div>').join('')+'</div>');
-      html += section('Study tips','<ul>'+(data.studyTips||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>');
-      html += section('Revision checklist','<ul class="in-site-checklist" id="checklist">'+['Read the notes','Explain key ideas without looking','Review flashcards','Attempt the quiz before revealing answers','Check uncertain facts against your prescribed textbook'].map(x=>'<li><label><input type="checkbox"> '+esc(x)+'</label></li>').join('')+'</ul>');
-      html += section('Accuracy note','<p>These notes were generated by AI and may contain mistakes. Check important facts, formulas and syllabus coverage against your prescribed textbook or official curriculum.</p>');
+      let html = '<div class="resource-result-head"><div><div class="eyebrow dark-eyebrow">✦ AI-GENERATED STUDY MATERIALS</div><h2>'+title+'</h2><p>'+esc([context.classLevel,context.board,context.exam].filter(Boolean).join(" · "))+'</p><p>AI generations remaining today: '+esc(result.remaining_today)+'</p></div></div>';
+      html += section("Topic overview","<p>"+esc(data.intro || "Topic-specific study notes generated for your selection.")+"</p>");
+      html += section("Detailed study notes",'<div id="actualNotes">'+(data.notes||[]).map((n,i)=>'<h4>'+(i+1)+". "+esc(n.heading||"Key concept")+'</h4><p>'+esc(n.body||"")+'</p>').join("")+"</div>");
+      html += section("Quick revision",'<div id="revisionNotes"><ul>'+(data.keyPoints||[]).map(x=>"<li>"+esc(x)+"</li>").join("")+'</ul><button type="button" id="printNotes">Print / save notes as PDF</button></div>');
+      html += section("Flashcards",'<div id="flashcards">'+(data.flashcards||[]).map((c,i)=>'<details><summary>Card '+(i+1)+": "+esc(c.q||"Question")+"</summary><p>"+esc(c.a||"")+"</p></details>").join("")+'</div><button type="button" id="saveGeneratedCards">Save flashcards to my account</button>');
+      html += section("Practice quiz",'<div id="quiz">'+(data.quiz||[]).map((q,i)=>'<div class="resource-quiz-item"><p><strong>Q'+(i+1)+". "+esc(q.q||"")+"</strong></p>"+(q.options||[]).map(opt=>"<p>"+esc(opt)+"</p>").join("")+'<button type="button" class="answer-toggle" aria-expanded="false">Show answer and explanation</button><div class="answer-content" hidden><p><strong>Answer: </strong>'+esc(q.answer||"")+"</p><p>"+esc(q.explanation||"")+"</p></div></div>").join("")+"</div>");
+      html += section("Study tips","<ul>"+(data.studyTips||[]).map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>");
+      html += section("Revision checklist",'<ul class="in-site-checklist" id="checklist">'+["Read the notes","Explain key ideas without looking","Review flashcards","Attempt the quiz before revealing answers","Check uncertain facts against your prescribed textbook"].map(x=>'<li><label><input type="checkbox"> '+esc(x)+"</label></li>").join("")+"</ul>");
+      html += section("Accuracy note","<p>AI-generated material can contain errors. Check important facts, formulas and syllabus coverage against your prescribed textbook and the current official syllabus.</p>");
       results.innerHTML = html;
       results.querySelectorAll(".answer-toggle").forEach(button=>button.addEventListener("click",function(){const panel=this.nextElementSibling;const open=panel.hidden;panel.hidden=!open;this.setAttribute("aria-expanded",String(open));this.textContent=open?"Hide answer and explanation":"Show answer and explanation";}));
-      const print=document.getElementById("printNotes"); if(print) print.addEventListener("click",()=>window.print());
+      const print=document.getElementById("printNotes");if(print)print.addEventListener("click",()=>window.print());
+      const save=document.getElementById("saveGeneratedCards");if(save)save.addEventListener("click",async()=>{save.disabled=true;const {supabase}=await import("./supabase-client.js");const cards=(data.flashcards||[]).map(card=>({user_id:session.user.id,deck_name:subject.slice(0,80),subject:subject.slice(0,80),front:String(card.q||"").slice(0,1200),back:String(card.a||"").slice(0,1800)}));if(!cards.length){save.textContent="No flashcards to save";return}const {error}=await supabase.from("user_flashcards").insert(cards);save.textContent=error?"Could not save — open Flashcards to retry":"Flashcards saved ✓";save.disabled=false;});
       results.scrollIntoView({behavior:"smooth",block:"start"});
     } catch (error) {
-      console.error("Edunime AI notes error:", error);
-      const detail = error && (error.message || error.code) ? String(error.code ? error.code + ": " : "") + String(error.message || "") : "Unknown error";
-      results.innerHTML = '<div class="resource-results-empty"><h2>Could not generate AI notes</h2><p>Edunime could not get a usable response from Firebase AI Logic.</p><p><strong>Error details:</strong> <code>'+esc(detail)+'</code></p><p>Check Firebase Console → AI Services → AI Logic, confirm the Gemini Developer API is configured, and review App Check. Then refresh this page and try again.</p><p>No generic notes are being presented as topic-specific material.</p></div>';
+      console.error("Edunime AI notes error:",error);
+      const detail=error&&error.message?String(error.message):"Unknown error";
+      results.innerHTML='<div class="resource-results-empty"><h2>Could not generate AI notes</h2><p>'+esc(detail)+'</p><p>AI study generation requires a signed-in Edunime account and a configured server-side Gemini API key. No generic notes are being presented as topic-specific material.</p><a href="account.html">Open account →</a></div>';
     }
   }
 

@@ -51,7 +51,7 @@ $("reminderList").addEventListener("click", event => {
 $("sessionForm").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
-  const start = new Date(form.startsAt.value), end = new Date(form.endsAt.value);
+  const start = new Date(form.elements.namedItem("startsAt").value), end = new Date(form.elements.namedItem("endsAt").value);
   if (!(start > new Date()) || !(end > start)) return setStatus("Choose a future start time and an end time after it.",true);
   const { error } = await supabase.from("study_sessions").insert({ user_id:user.id, title:form.elements.namedItem("title").value.trim(), description:form.elements.namedItem("description").value.trim() || null, starts_at:start.toISOString(), ends_at:end.toISOString() });
   if (error) return setStatus(error.message,true);
@@ -59,7 +59,7 @@ $("sessionForm").addEventListener("submit", async event => {
 });
 $("reminderForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const form = event.currentTarget, time = new Date(form.remindAt.value);
+  const form = event.currentTarget, time = new Date(form.elements.namedItem("remindAt").value);
   if (!(time > new Date())) return setStatus("Choose a reminder time in the future.",true);
   const { error } = await supabase.from("reminders").insert({ user_id:user.id, title:form.elements.namedItem("title").value.trim(), message:form.elements.namedItem("message").value.trim() || null, remind_at:time.toISOString(), repeat_rule:form.elements.namedItem("repeatRule").value });
   if (error) return setStatus(error.message,true);

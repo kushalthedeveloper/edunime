@@ -11,7 +11,7 @@ Deno.serve(async req=>{
  const id=String(body.question_id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return respond({error:"Invalid question ID."},400);
  const {data:q,error}=await db.from("practice_questions").select("id,marks").eq("id",id).eq("verification_status","published").maybeSingle();if(error||!q)return respond({error:"Question not found."},404);
  const {data:key,error:keyError}=await db.from("practice_answer_keys").select("answer,explanation").eq("question_id",id).maybeSingle();if(keyError||!key)return respond({error:"Answer key unavailable."},503);
- const correct=JSON.stringify(body.answer??null)===JSON.stringify(key.answer??null),marks=correct?Number(q.marks||1):0;
+ const submitted=body.answer??null,expected=key.answer??null;const correct=typeof submitted==="string"&&typeof expected==="string"?submitted.trim().toLocaleLowerCase()===expected.trim().toLocaleLowerCase():JSON.stringify(submitted)===JSON.stringify(expected);const marks=correct?Number(q.marks||1):0;
  const {error:saveError}=await db.from("practice_attempts").insert({user_id:user.id,question_id:id,submitted_answer:body.answer??null,is_correct:correct,marks_awarded:marks});if(saveError)return respond({error:"Could not save attempt."},500);
  return respond({correct,marks_awarded:marks,explanation:key.explanation||"",message:correct?"Correct answer.":"Review the explanation and try again."});
 });
